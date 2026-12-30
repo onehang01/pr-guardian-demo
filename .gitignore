@@ -1,0 +1,25 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual environments & secrets
+.venv/
+venv/
+.env
+.env.*
+
+# Test & coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite database & runtime logs
+data/
+*.db
+*.db-shm
+*.db-wal
+*.log

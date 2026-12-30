@@ -1,0 +1,43 @@
+# PR-Guardian 审计策略配置文件
+# 放置于目标 GitHub 仓库根目录，系统会自动读取
+
+# 触发 CI 门禁阻断的最低严重级别: critical | high | medium | low | none
+fail_on: high
+
+# 启用的审计 Agent 维度
+enabled_agents:
+  - style
+  - bug
+  - security
+
+# 单次 PR 最多回写的行级 Review 评论数量（防止评论刷屏）
+max_inline_comments: 15
+
+# 单文件最大解析行数与单次审计最大文件数
+max_lines_per_file: 800
+max_files_per_pr: 30
+
+# 全 PR 最大解析行数（所有文件合计），超过后截断并标记
+max_total_lines: 2400
+
+# 单次审计整体超时（秒），超时后取消未完成的 Agent
+audit_timeout_seconds: 120
+
+# 单个 Agent 的用户提示词最大字符数
+max_prompt_chars: 120000
+
+# 忽略审计的文件路径通配符
+ignore_paths:
+  - "*.lock"
+  - "package-lock.json"
+  - "yarn.lock"
+  - "pnpm-lock.yaml"
+  - "poetry.lock"
+  - "*.min.js"
+  - "*.min.css"
+  - "dist/*"
+  - "build/*"
+  - "*.png"
+  - "*.jpg"
+  - "*.pdf"
+  - "*.zip"

@@ -1,0 +1,26 @@
+services:
+  pr-guardian:
+    build: .
+    container_name: pr-guardian-web
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - LLM_MODE=${LLM_MODE:-mock}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.deepseek.com/v1}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_MODEL=${LLM_MODEL:-deepseek-chat}
+      - PR_GUARDIAN_DB_PATH=/app/data/pr_guardian.db
+      - PR_GUARDIAN_API_TOKEN=${PR_GUARDIAN_API_TOKEN:-}
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    volumes:
+      - pr-guardian-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pr-guardian-data:

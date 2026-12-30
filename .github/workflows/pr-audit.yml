@@ -1,0 +1,78 @@
+name: PR-Guardian Automated PR Audit
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pr-audit:
+    name: Multi-Agent PR Audit (Style / Bug / Security)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          path: target
+
+      - name: Checkout PR-Guardian source for external repositories
+        if: ${{ vars.PR_GUARDIAN_REPO != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PR_GUARDIAN_REPO }}
+          ref: ${{ vars.PR_GUARDIAN_REF || 'main' }}
+          path: pr-guardian-src
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies (PR-Guardian source is in this repository)
+        if: ${{ vars.PR_GUARDIAN_REPO == '' }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r target/requirements.txt
+
+      - name: Install dependencies (external PR-Guardian source)
+        if: ${{ vars.PR_GUARDIAN_REPO != '' }}
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pr-guardian-src/requirements.txt
+
+      - name: Run PR-Guardian against this PR (local source)
+        if: ${{ vars.PR_GUARDIAN_REPO == '' }}
+        working-directory: target
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LLM_MODE: ${{ vars.LLM_MODE || 'openai' }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api.deepseek.com/v1' }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'deepseek-chat' }}
+          PR_GUARDIAN_SERVER_URL: ${{ secrets.PR_GUARDIAN_SERVER_URL }}
+          PR_GUARDIAN_REPORT_TOKEN: ${{ secrets.PR_GUARDIAN_REPORT_TOKEN }}
+        run: |
+          python -m pr_guardian audit-pr \
+            --repo "${{ github.repository }}" \
+            --pr "${{ github.event.pull_request.number }}" \
+            --config ".pr-guardian.yml"
+
+      - name: Run PR-Guardian against this PR (external source)
+        if: ${{ vars.PR_GUARDIAN_REPO != '' }}
+        working-directory: pr-guardian-src
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LLM_MODE: ${{ vars.LLM_MODE || 'openai' }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL || 'https://api.deepseek.com/v1' }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'deepseek-chat' }}
+          PR_GUARDIAN_SERVER_URL: ${{ secrets.PR_GUARDIAN_SERVER_URL }}
+          PR_GUARDIAN_REPORT_TOKEN: ${{ secrets.PR_GUARDIAN_REPORT_TOKEN }}
+        run: |
+          python -m pr_guardian audit-pr \
+            --repo "${{ github.repository }}" \
+            --pr "${{ github.event.pull_request.number }}" \
+            --config "$GITHUB_WORKSPACE/target/.pr-guardian.yml"
